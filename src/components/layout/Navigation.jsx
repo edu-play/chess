@@ -89,12 +89,12 @@ export default function Navigation({
               type="button"
               className="nav-brand"
               onClick={() => onSelectTab('home')}
-              aria-label="ChessMaster TH"
+              aria-label="ChessMaster Study"
             >
               <BrandLogo />
               <span className="nav-brand-text">
                 <span className="nav-brand-title">
-                  ChessMaster <span>TH</span>
+                  ChessMaster <span>Study</span>
                 </span>
                 <span className="nav-brand-subtitle">
                   {lang === 'th' ? 'ห้องฝึกหมากรุก' : "Master's Study"}
@@ -193,11 +193,11 @@ export default function Navigation({
           type="button"
           className="nav-brand"
           onClick={() => onSelectTab('home')}
-          aria-label="ChessMaster TH"
+          aria-label="ChessMaster Study"
         >
           <BrandLogo compact />
           <span className="nav-brand-title" style={{ fontSize: '0.94rem' }}>
-            ChessMaster <span>TH</span>
+            ChessMaster <span>Study</span>
           </span>
         </button>
 

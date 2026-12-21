@@ -869,11 +869,51 @@ export default function RepertoireView({
                         : ''
                 }`}
               >
-                <div className="tv-coach-label">
-                  {feedback.type === 'success' && <CheckCircle2 size={14} />}
-                  {feedback.type === 'error' && <XCircle size={14} />}
-                  {feedback.type === 'hint' && <HelpCircle size={14} />}
-                  {feedback.title}
+                <div className="tv-coach-label" style={{ justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: 6 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {feedback.type === 'success' && <CheckCircle2 size={14} />}
+                    {feedback.type === 'error' && <XCircle size={14} />}
+                    {feedback.type === 'hint' && <HelpCircle size={14} />}
+                    {feedback.title}
+                  </span>
+                  {(() => {
+                    const lastPlayed = playedMoves[playedMoves.length - 1];
+                    const isLastOpponent = lastPlayed && lastPlayed.color !== activeLine.side;
+                    const sideLabel = activeLine.side === 'w'
+                      ? (isTh ? 'ขาวเดิน' : 'White to move')
+                      : (isTh ? 'ดำเดิน' : 'Black to move');
+                    if (isOppThinking) {
+                      return (
+                        <span className="tv-badge">
+                          {isTh ? 'ตาคู่ต่อสู้...' : 'Opponent...'}
+                        </span>
+                      );
+                    }
+                    if (feedback.type === 'hint') {
+                      return (
+                        <span className="tv-badge tv-badge-gold">
+                          {showRevealArrow
+                            ? (isTh ? 'เฉลย' : 'Answer')
+                            : (isTh ? `ตาของคุณ · ${sideLabel}` : `Your turn · ${sideLabel}`)}
+                        </span>
+                      );
+                    }
+                    if (feedback.type === 'info' && isLastOpponent) {
+                      return (
+                        <span className="tv-badge tv-badge-accent">
+                          {isTh ? `ตาคู่ต่อสู้ → ตาคุณ (${sideLabel})` : `Opponent → Your turn`}
+                        </span>
+                      );
+                    }
+                    if (currentExpectedMove) {
+                      return (
+                        <span className="tv-badge tv-badge-accent">
+                          {isTh ? `ตาของคุณ (${sideLabel})` : sideLabel}
+                        </span>
+                      );
+                    }
+                    return null;
+                  })()}
                 </div>
                 <p className="tv-coach-text">{feedback.text}</p>
               </div>

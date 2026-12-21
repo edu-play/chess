@@ -106,14 +106,14 @@ function renderCaptured(list) {
 function buildPgnFromMoves(moveList, whiteName, blackName, resultStr) {
   const g = new Chess();
   if (typeof g.setHeader === 'function') {
-    g.setHeader('Event', 'ChessMaster TH vs Coach Bot');
+    g.setHeader('Event', 'ChessMaster Study vs Coach Bot');
     g.setHeader('Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'));
     g.setHeader('White', whiteName);
     g.setHeader('Black', blackName);
     g.setHeader('Result', resultStr || '*');
   } else if (typeof g.header === 'function') {
     g.header(
-      'Event', 'ChessMaster TH vs Coach Bot',
+      'Event', 'ChessMaster Study vs Coach Bot',
       'Date', new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
       'White', whiteName,
       'Black', blackName,

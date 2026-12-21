@@ -1,7 +1,7 @@
 export const TRANSLATIONS = {
   th: {
     app: {
-      name: 'ChessMaster TH',
+      name: 'ChessMaster Study',
       tagline: 'ฝึกเปิดเกม วิเคราะห์กระดาน และแก้แทคติกหมากรุกสากล',
       offlineReady: 'ใช้งานออฟไลน์ได้',
     },
@@ -291,7 +291,7 @@ export const TRANSLATIONS = {
   },
   en: {
     app: {
-      name: 'ChessMaster TH',
+      name: 'ChessMaster Study',
       tagline: 'Opening repertoire trainer, offline engine analysis & tactics',
       offlineReady: 'Offline ready',
     },

@@ -61,7 +61,7 @@
 /* ---------- Core 2-Column Responsive Layout ---------- */
 .tv-layout {
   display: grid;
-  grid-template-columns: minmax(320px, min(580px, calc(100vh - 150px))) minmax(310px, 1fr);
+  grid-template-columns: minmax(300px, min(560px, calc(100dvh - 195px))) minmax(290px, 1fr);
   gap: 20px;
   align-items: start;
   width: 100%;
@@ -75,7 +75,7 @@
   width: 100%;
   min-width: 0;
   position: sticky;
-  top: 16px;
+  top: 12px;
 }
 
 .tv-board-stage {
@@ -102,6 +102,8 @@
   flex: 1 1 auto;
   min-width: 0;
   width: 100%;
+  max-width: min(100%, calc(100dvh - 195px));
+  margin: 0 auto;
   position: relative;
 }
 
@@ -266,8 +268,15 @@
 .tv-controls-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.tv-controls .tv-btn-sm {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.84rem;
+  border-radius: 9px;
 }
 
 .tv-nav-bar {

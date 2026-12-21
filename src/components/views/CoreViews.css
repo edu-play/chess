@@ -569,7 +569,7 @@
 
 @media (min-width: 980px) {
   .cv-play-layout {
-    grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+    grid-template-columns: minmax(300px, min(560px, calc(100dvh - 220px))) minmax(290px, 1fr);
   }
 }
 
