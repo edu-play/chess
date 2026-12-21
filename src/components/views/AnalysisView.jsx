@@ -170,48 +170,8 @@ export default function AnalysisView({
     }
   }, [initialPayload]);
 
-  // Setup Web Worker safely with fallback
+  // Ensure EngineWorker & Stockfish are cleaned up cleanly on unmount
   useEffect(() => {
-    let worker = null;
-    try {
-      worker = new EngineWorker();
-      worker.onmessage = (e) => {
-        const msg = e.data;
-        if (!msg || msg.id !== reqIdRef.current) return;
-        if (msg.type === 'RESULT') {
-          setIsAnalyzing(false);
-          if (Array.isArray(msg.result)) {
-            setTopLines(msg.result);
-            // Update current timeline node eval from best line
-            if (msg.result[0]) {
-              const best = msg.result[0];
-              setTimeline((prev) =>
-                prev.map((node) =>
-                  node.ply === currentPlyRef.current
-                    ? {
-                        ...node,
-                        score: best.score ?? node.score,
-                        mate: best.mate ?? null,
-                        winProb: best.winProb ?? scoreToWinProb(best.score ?? 0, best.mate ?? null),
-                      }
-                    : node
-                )
-              );
-            }
-          }
-        } else if (msg.type === 'ERROR') {
-          setIsAnalyzing(false);
-        }
-      };
-      worker.onerror = () => {
-        workerRef.current = null;
-        setIsAnalyzing(false);
-      };
-      workerRef.current = worker;
-    } catch {
-      workerRef.current = null;
-    }
-
     return () => {
       if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -223,14 +183,14 @@ export default function AnalysisView({
         }
         sfClientRef.current = null;
       }
-      if (worker) {
+      if (workerRef.current) {
         try {
-          worker.terminate();
+          workerRef.current.terminate();
         } catch {
           // ignore
         }
+        workerRef.current = null;
       }
-      workerRef.current = null;
     };
   }, []);
 
@@ -271,6 +231,32 @@ export default function AnalysisView({
       if (reqId !== reqIdRef.current) return;
       setActiveEngineLabel('JS Engine');
 
+      if (!workerRef.current) {
+        try {
+          const worker = new EngineWorker();
+          worker.onmessage = (e) => {
+            const msg = e.data;
+            if (!msg || msg.id !== reqIdRef.current) return;
+            if (msg.type === 'RESULT') {
+              setIsAnalyzing(false);
+              if (Array.isArray(msg.result)) {
+                setTopLines(msg.result);
+                if (msg.result[0]) applyBestLineToTimeline(msg.result[0]);
+              }
+            } else if (msg.type === 'ERROR') {
+              setIsAnalyzing(false);
+            }
+          };
+          worker.onerror = () => {
+            workerRef.current = null;
+            setIsAnalyzing(false);
+          };
+          workerRef.current = worker;
+        } catch {
+          workerRef.current = null;
+        }
+      }
+
       if (workerRef.current) {
         try {
           workerRef.current.postMessage({ type: 'CANCEL' });
@@ -278,7 +264,7 @@ export default function AnalysisView({
             id: reqId,
             type: 'TOP_LINES',
             fen: currentFen,
-            options: { multiPv: 3, depth: engineDepth, timeLimitMs: 900 },
+            options: { multiPv: 3, depth: engineDepth, timeLimitMs: 750 },
           });
           return;
         } catch {
@@ -292,7 +278,7 @@ export default function AnalysisView({
           const lines = getTopLines(currentFen, {
             multiPv: 3,
             depth: Math.max(1, engineDepth - 1),
-            timeLimitMs: 600,
+            timeLimitMs: 550,
           });
           if (reqId === reqIdRef.current) {
             setTopLines(Array.isArray(lines) ? lines : []);
@@ -312,10 +298,10 @@ export default function AnalysisView({
       if (useStockfishPref && !sfFailedRef.current) {
         try {
           if (!sfClientRef.current) {
-            sfClientRef.current = createStockfishClient({ hashMb: 16 });
+            sfClientRef.current = createStockfishClient();
           }
           const sfDepth = mapAnalysisDepth(engineDepth);
-          const sfTime = engineDepth === 1 ? 650 : engineDepth === 2 ? 1200 : 2200;
+          const sfTime = engineDepth === 1 ? 450 : engineDepth === 2 ? 800 : 1500;
           setActiveEngineLabel('Stockfish 19');
 
           sfClientRef.current
@@ -325,8 +311,8 @@ export default function AnalysisView({
               movetime: sfTime,
               onUpdate: (liveLines) => {
                 if (reqId !== reqIdRef.current) return;
+                // Only update topLines card during streaming — avoid re-rendering EvalGraph/MoveList mid-search
                 setTopLines(liveLines);
-                applyBestLineToTimeline(liveLines[0]);
               },
             })
             .then((lines) => {
@@ -338,7 +324,6 @@ export default function AnalysisView({
             .catch((err) => {
               if (reqId !== reqIdRef.current) return;
               if (err?.message === 'Cancelled') return;
-              // Stockfish failed -> gracefully fall back to built-in JS engine
               sfFailedRef.current = true;
               try {
                 sfClientRef.current?.terminate();
@@ -355,7 +340,7 @@ export default function AnalysisView({
       }
 
       runJsFallback();
-    }, 90);
+    }, 220);
 
     return () => {
       clearTimeout(debounceTimer);

@@ -173,11 +173,34 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
     [botId]
   );
 
-  // Initialize ES module engine Web Worker with graceful main-thread fallback
+  // Clean up Stockfish & lazy JS EngineWorker on unmount
   useEffect(() => {
-    let worker = null;
+    return () => {
+      if (botTimerRef.current) clearTimeout(botTimerRef.current);
+      if (sfClientRef.current) {
+        try {
+          sfClientRef.current.terminate();
+        } catch {
+          // ignore
+        }
+        sfClientRef.current = null;
+      }
+      if (workerRef.current) {
+        try {
+          workerRef.current.terminate();
+        } catch {
+          // ignore
+        }
+        workerRef.current = null;
+      }
+      pendingRef.current.clear();
+    };
+  }, []);
+
+  const ensureJsWorker = useCallback(() => {
+    if (workerRef.current) return workerRef.current;
     try {
-      worker = new EngineWorker();
+      const worker = new EngineWorker();
       worker.onmessage = (e) => {
         const { id, type, result, error } = e.data || {};
         const pending = pendingRef.current.get(id);
@@ -194,30 +217,11 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
         workerRef.current = null;
       };
       workerRef.current = worker;
+      return worker;
     } catch {
       workerRef.current = null;
+      return null;
     }
-
-    return () => {
-      if (botTimerRef.current) clearTimeout(botTimerRef.current);
-      if (sfClientRef.current) {
-        try {
-          sfClientRef.current.terminate();
-        } catch {
-          // ignore
-        }
-        sfClientRef.current = null;
-      }
-      if (worker) {
-        try {
-          worker.terminate();
-        } catch {
-          // ignore
-        }
-      }
-      workerRef.current = null;
-      pendingRef.current.clear();
-    };
   }, []);
 
   const queryEngineBest = useCallback(
@@ -226,12 +230,12 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
       if (useStockfishPref && !sfFailedRef.current) {
         try {
           if (!sfClientRef.current) {
-            sfClientRef.current = createStockfishClient({ hashMb: 16 });
+            sfClientRef.current = createStockfishClient();
           }
           const sfOpts = mapBotPresetToStockfish(options.skillLevel ?? 10, options.depth ?? 2);
           const sfRes = await sfClientRef.current.searchBestMove(targetFen, {
             depth: sfOpts.depth,
-            movetime: Math.min(options.timeLimitMs || sfOpts.movetime, 1400),
+            movetime: Math.min(options.timeLimitMs || sfOpts.movetime, 1000),
             skillLevel: sfOpts.skillLevel,
           });
           if (sfRes) return sfRes;
@@ -247,7 +251,7 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
         }
       }
 
-      const worker = workerRef.current;
+      const worker = ensureJsWorker();
       if (worker) {
         return new Promise((resolve) => {
           const id = ++reqIdRef.current;
@@ -304,7 +308,7 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
         }, 20);
       });
     },
-    [useStockfishPref]
+    [ensureJsWorker, useStockfishPref]
   );
 
   const cancelPendingBot = useCallback(() => {

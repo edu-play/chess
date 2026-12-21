@@ -37,7 +37,7 @@ function formatScoreText(item) {
  * Interactive SVG evaluation advantage area chart.
  * Click or drag horizontally to jump directly to any ply.
  */
-export function EvalGraph({
+function EvalGraphImpl({
   evalHistory = [],
   currentPly = 0,
   onSelectPly,
@@ -290,5 +290,7 @@ export function EvalGraph({
     </div>
   );
 }
+
+export const EvalGraph = React.memo(EvalGraphImpl);
 
 export default EvalGraph;

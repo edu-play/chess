@@ -235,11 +235,11 @@ export default function ReviewView({
               // ignore
             }
           }
-          sfClient = createStockfishClient({ hashMb: 16 });
+          sfClient = createStockfishClient();
           sfClientRef.current = sfClient;
           setActiveEngineLabel('Stockfish 19');
           const sfDepth = mapReviewDepth(engineDepth);
-          const sfTime = engineDepth === 1 ? 260 : engineDepth === 2 ? 480 : 800;
+          const sfTime = engineDepth === 1 ? 180 : engineDepth === 2 ? 320 : 550;
 
           const result = await analyzeGameAsync(cleaned, {
             depth: Math.min(2, engineDepth),

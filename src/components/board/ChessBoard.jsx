@@ -121,7 +121,7 @@ function buildArrowGeometry(fromCoord, toCoord) {
   return { points: shaftPoints };
 }
 
-export function ChessBoard({
+function ChessBoardImpl({
   fen = START_FEN,
   orientation = 'w',
   onMove,
@@ -778,5 +778,7 @@ export function ChessBoard({
     </div>
   );
 }
+
+export const ChessBoard = React.memo(ChessBoardImpl);
 
 export default ChessBoard;

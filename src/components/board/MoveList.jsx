@@ -37,7 +37,7 @@ function resolveBadge(raw) {
 /**
  * Classic two-column chess.com-style move list with classification pills & auto-scroll.
  */
-export function MoveList({
+function MoveListImpl({
   moves = [],
   currentPly = 0,
   onSelectPly,
@@ -170,5 +170,7 @@ export function MoveList({
     </div>
   );
 }
+
+export const MoveList = React.memo(MoveListImpl);
 
 export default MoveList;

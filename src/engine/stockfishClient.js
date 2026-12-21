@@ -27,16 +27,16 @@ export function isStockfishSupported() {
  */
 export function mapAnalysisDepth(appDepth = 2) {
   const d = Math.max(1, Math.min(3, Number(appDepth) || 2));
-  if (d === 1) return 8;
-  if (d === 2) return 12;
-  return 15;
+  if (d === 1) return 7;
+  if (d === 2) return 10;
+  return 13;
 }
 
 export function mapReviewDepth(appDepth = 2) {
   const d = Math.max(1, Math.min(3, Number(appDepth) || 2));
-  if (d === 1) return 6;
-  if (d === 2) return 9;
-  return 11;
+  if (d === 1) return 5;
+  if (d === 2) return 7;
+  return 10;
 }
 
 /**
@@ -123,7 +123,7 @@ function normalizeEvalToWhite(scoreType, scoreValue, turn) {
   return { score: scoreValue * sign, mate: null };
 }
 
-function buildTopLinesFromMap(fen, turn, pvMap, lastDepth) {
+function buildTopLinesFromMap(fen, turn, pvMap, lastDepth, maxPvLen = 10) {
   const ranks = Array.from(pvMap.keys()).sort((a, b) => a - b);
   const results = [];
   for (const rank of ranks) {
@@ -132,7 +132,7 @@ function buildTopLinesFromMap(fen, turn, pvMap, lastDepth) {
     const uci = info.pvUci[0];
     const parsed = uciToMoveObj(uci);
     if (!parsed) continue;
-    const sanPv = uciPvToSan(fen, info.pvUci, 10);
+    const sanPv = uciPvToSan(fen, info.pvUci, maxPvLen);
     if (sanPv.length === 0) continue;
     const { score, mate } = normalizeEvalToWhite(info.scoreType, info.scoreValue, turn);
     results.push({
@@ -154,6 +154,14 @@ function buildTopLinesFromMap(fen, turn, pvMap, lastDepth) {
   return results;
 }
 
+function defaultHashMb() {
+  if (typeof window === 'undefined') return 8;
+  const isMobileOrTablet =
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+    window.innerWidth < 1024;
+  return isMobileOrTablet ? 8 : 16;
+}
+
 /**
  * Create a managed single-threaded Stockfish 19 Lite WASM worker session.
  * Terminating cleanly frees WASM memory on unmount.
@@ -163,7 +171,7 @@ export function createStockfishClient(options = {}) {
     throw new Error('Stockfish WASM is not supported in this browser.');
   }
 
-  const hashMb = options.hashMb || 16;
+  const hashMb = options.hashMb || defaultHashMb();
   const url = options.workerUrl || getStockfishWorkerUrl();
   const worker = new Worker(url);
 
@@ -313,6 +321,7 @@ export function createStockfishClient(options = {}) {
       let lastDepth = 0;
       let lastNodes = 0;
       let lastEmitAt = 0;
+      let lastDepthEmitted = 0;
 
       const job = {
         cancelled: false,
@@ -351,11 +360,12 @@ export function createStockfishClient(options = {}) {
           lastDepth = Math.max(lastDepth, info.depth);
           lastNodes = Math.max(lastNodes, info.nodes);
 
-          if (onUpdate && info.depth >= 4) {
+          if (onUpdate && info.depth >= 5) {
             const now = Date.now();
-            if (now - lastEmitAt >= 90 || info.rank === clampedMultiPv) {
+            if (now - lastEmitAt >= 260 && info.depth > lastDepthEmitted) {
               lastEmitAt = now;
-              const liveLines = buildTopLinesFromMap(fen, turn, pvMap, lastDepth);
+              lastDepthEmitted = info.depth;
+              const liveLines = buildTopLinesFromMap(fen, turn, pvMap, lastDepth, 6);
               if (liveLines.length > 0) onUpdate(liveLines);
             }
           }
