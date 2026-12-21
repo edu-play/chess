@@ -142,30 +142,28 @@
   justify-content: center;
   z-index: 4;
   pointer-events: none;
-  transition: transform 90ms ease, opacity 90ms ease;
 }
 
 .cb-piece-draggable {
   cursor: grab;
 }
 
-.cb-interactive .cb-square:has(.cb-piece-draggable) {
+.cb-square-draggable {
   cursor: grab;
 }
 
 .cb-piece-ghosted {
-  opacity: 0.28;
+  opacity: 0.25;
 }
 
 .cb-piece-svg {
   width: 100%;
   height: 100%;
   display: block;
-  filter: drop-shadow(0 1.5px 1.8px rgba(0, 0, 0, 0.26));
   pointer-events: none;
 }
 
-/* Floating piece during pointer drag */
+/* Floating piece during pointer drag (GPU-composited via translate3d) */
 .cb-drag-ghost {
   position: fixed;
   top: 0;
@@ -173,6 +171,7 @@
   z-index: 9999;
   pointer-events: none;
   will-change: transform;
+  contain: layout style size;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -180,9 +179,8 @@
 }
 
 .cb-drag-ghost .cb-piece-svg {
-  width: 96%;
-  height: 96%;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.42));
+  width: 98%;
+  height: 98%;
 }
 
 /* Coordinates */
@@ -264,9 +262,8 @@
 .cb-promo-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(10, 12, 16, 0.46);
+  background: rgba(10, 12, 16, 0.56);
   z-index: 12;
-  backdrop-filter: blur(1px);
 }
 
 .cb-promo-menu {

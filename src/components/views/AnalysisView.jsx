@@ -219,66 +219,76 @@ export default function AnalysisView({
   const currentPlyRef = useRef(currentPly);
   currentPlyRef.current = currentPly;
 
-  // Trigger engine Top-3 Multi-PV on position change
+  // Trigger engine Top-3 Multi-PV on position change (debounced so rapid scrubbing stays smooth)
   useEffect(() => {
     if (!engineOn) {
       setIsAnalyzing(false);
-      return;
+      return undefined;
     }
 
     const reqId = ++reqIdRef.current;
     setIsAnalyzing(true);
     setTopLines([]);
 
-    if (workerRef.current) {
-      try {
-        workerRef.current.postMessage({ type: 'CANCEL' });
-        workerRef.current.postMessage({
-          id: reqId,
-          type: 'TOP_LINES',
-          fen: currentFen,
-          options: { multiPv: 3, depth: engineDepth, timeLimitMs: 1200 },
-        });
-        return;
-      } catch {
-        workerRef.current = null;
-      }
-    }
-
-    // Main-thread fallback
     if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
-    fallbackTimerRef.current = setTimeout(() => {
+
+    const debounceTimer = setTimeout(() => {
       if (reqId !== reqIdRef.current) return;
-      try {
-        const lines = getTopLines(currentFen, {
-          multiPv: 3,
-          depth: Math.max(1, engineDepth - 1),
-          timeLimitMs: 700,
-        });
-        if (reqId === reqIdRef.current) {
-          setTopLines(Array.isArray(lines) ? lines : []);
-          if (lines?.[0]) {
-            const best = lines[0];
-            setTimeline((prev) =>
-              prev.map((node) =>
-                node.ply === currentPlyRef.current
-                  ? {
-                      ...node,
-                      score: best.score ?? node.score,
-                      mate: best.mate ?? null,
-                      winProb: best.winProb ?? scoreToWinProb(best.score ?? 0, best.mate ?? null),
-                    }
-                  : node
-              )
-            );
-          }
+
+      if (workerRef.current) {
+        try {
+          workerRef.current.postMessage({ type: 'CANCEL' });
+          workerRef.current.postMessage({
+            id: reqId,
+            type: 'TOP_LINES',
+            fen: currentFen,
+            options: { multiPv: 3, depth: engineDepth, timeLimitMs: 900 },
+          });
+          return;
+        } catch {
+          workerRef.current = null;
         }
-      } catch {
-        // ignore fallback failure
-      } finally {
-        if (reqId === reqIdRef.current) setIsAnalyzing(false);
       }
-    }, 60);
+
+      // Main-thread fallback
+      fallbackTimerRef.current = setTimeout(() => {
+        if (reqId !== reqIdRef.current) return;
+        try {
+          const lines = getTopLines(currentFen, {
+            multiPv: 3,
+            depth: Math.max(1, engineDepth - 1),
+            timeLimitMs: 600,
+          });
+          if (reqId === reqIdRef.current) {
+            setTopLines(Array.isArray(lines) ? lines : []);
+            if (lines?.[0]) {
+              const best = lines[0];
+              setTimeline((prev) =>
+                prev.map((node) =>
+                  node.ply === currentPlyRef.current
+                    ? {
+                        ...node,
+                        score: best.score ?? node.score,
+                        mate: best.mate ?? null,
+                        winProb: best.winProb ?? scoreToWinProb(best.score ?? 0, best.mate ?? null),
+                      }
+                    : node
+                )
+              );
+            }
+          }
+        } catch {
+          // ignore fallback failure
+        } finally {
+          if (reqId === reqIdRef.current) setIsAnalyzing(false);
+        }
+      }, 20);
+    }, 90);
+
+    return () => {
+      clearTimeout(debounceTimer);
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+    };
   }, [currentFen, engineOn, engineDepth]);
 
   // Clear temporary drawn annotations when jumping positions

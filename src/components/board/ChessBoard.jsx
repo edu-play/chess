@@ -148,12 +148,15 @@ export function ChessBoard({
   const [annotDrag, setAnnotDrag] = useState(null); // { from, to, color }
   const [wrongPulseKey, setWrongPulseKey] = useState(0);
 
-  // Refs to avoid stale closures in window pointer listeners
+  // Refs to avoid stale closures & eliminate layout thrash / React re-renders during drag
   const dragRef = useRef(null);
   const annotRef = useRef(null);
   const preSelectedRef = useRef(null);
   const drawnArrowsRef = useRef([]);
   const drawnCirclesRef = useRef([]);
+  const boardRectRef = useRef(null);
+  const ghostRef = useRef(null);
+  const ghostSizeRef = useRef(64);
 
   useEffect(() => {
     drawnArrowsRef.current = drawnArrows;
@@ -290,36 +293,50 @@ export function ChessBoard({
     }
   }, [onArrowsChange]);
 
-  // Window pointer move/up handlers for smooth drag & right-click arrows
+  // Window pointer move/up handlers for silky 60fps drag & right-click arrows (zero per-pixel React re-renders)
   useEffect(() => {
     const handlePointerMove = (e) => {
       if (dragRef.current && e.pointerId === dragRef.current.pointerId) {
-        const rect = boardRef.current?.getBoundingClientRect();
+        const cur = dragRef.current;
+        const rect = boardRectRef.current;
         const overSquare = clientToSquare(e.clientX, e.clientY, rect, orientation);
-        const dx = e.clientX - dragRef.current.startX;
-        const dy = e.clientY - dragRef.current.startY;
-        const moved = dragRef.current.moved || Math.hypot(dx, dy) > 5;
+        const dx = e.clientX - cur.startX;
+        const dy = e.clientY - cur.startY;
+        const moved = cur.moved || dx * dx + dy * dy > 25;
 
-        const next = {
-          ...dragRef.current,
-          x: e.clientX,
-          y: e.clientY,
-          overSquare,
-          moved,
-        };
-        dragRef.current = next;
-        setDragState(next);
+        const prevMoved = cur.moved;
+        const prevOver = cur.overSquare;
+        cur.x = e.clientX;
+        cur.y = e.clientY;
+        cur.overSquare = overSquare;
+        cur.moved = moved;
+
+        // Direct GPU transform update — zero React re-render per pointer pixel!
+        if (moved && ghostRef.current) {
+          const gs = ghostSizeRef.current;
+          const offsetY = cur.pointerType === 'touch' ? -20 : 0;
+          ghostRef.current.style.transform = `translate3d(${e.clientX - gs / 2}px, ${
+            e.clientY - gs / 2 + offsetY
+          }px, 0) scale(1.14)`;
+        }
+
+        // Only update React state when drag starts or crosses into a different square
+        if (moved !== prevMoved || (moved && overSquare !== prevOver)) {
+          setDragState({ ...cur });
+        }
       }
 
       if (annotRef.current && e.pointerId === annotRef.current.pointerId) {
-        const rect = boardRef.current?.getBoundingClientRect();
-        const toSquare = clientToSquare(e.clientX, e.clientY, rect, orientation);
-        const next = {
-          ...annotRef.current,
-          to: toSquare || annotRef.current.from,
-        };
-        annotRef.current = next;
-        setAnnotDrag(next);
+        const rect = boardRectRef.current;
+        const toSquare = clientToSquare(e.clientX, e.clientY, rect, orientation) || annotRef.current.from;
+        if (toSquare !== annotRef.current.to) {
+          const next = {
+            ...annotRef.current,
+            to: toSquare,
+          };
+          annotRef.current = next;
+          setAnnotDrag(next);
+        }
       }
     };
 
@@ -327,10 +344,11 @@ export function ChessBoard({
       // Piece drag release
       if (dragRef.current && e.pointerId === dragRef.current.pointerId) {
         const current = dragRef.current;
+        const rect = boardRectRef.current;
         dragRef.current = null;
+        boardRectRef.current = null;
         setDragState(null);
 
-        const rect = boardRef.current?.getBoundingClientRect();
         const dropSquare = clientToSquare(e.clientX, e.clientY, rect, orientation);
 
         if (current.moved) {
@@ -355,10 +373,11 @@ export function ChessBoard({
       // Right-click annotation release
       if (annotRef.current && e.pointerId === annotRef.current.pointerId) {
         const current = annotRef.current;
+        const rect = boardRectRef.current;
         annotRef.current = null;
+        boardRectRef.current = null;
         setAnnotDrag(null);
 
-        const rect = boardRef.current?.getBoundingClientRect();
         const endSquare = clientToSquare(e.clientX, e.clientY, rect, orientation) || current.from;
 
         if (!endSquare) return;
@@ -392,10 +411,12 @@ export function ChessBoard({
     const handlePointerCancel = () => {
       if (dragRef.current) {
         dragRef.current = null;
+        boardRectRef.current = null;
         setDragState(null);
       }
       if (annotRef.current) {
         annotRef.current = null;
+        boardRectRef.current = null;
         setAnnotDrag(null);
       }
     };
@@ -418,6 +439,7 @@ export function ChessBoard({
     // Right-click analysis annotation
     if (e.button === 2 && onArrowsChange) {
       e.preventDefault();
+      boardRectRef.current = rect;
       const annot = {
         from: sq,
         to: sq,
@@ -451,6 +473,8 @@ export function ChessBoard({
     // If pressing on own side-to-move piece -> select & begin drag tracking
     if (piece && piece.color === turn) {
       e.preventDefault();
+      boardRectRef.current = rect;
+      ghostSizeRef.current = rect.width / 8;
       preSelectedRef.current = selectedSquare;
       setSelectedSquare(sq);
       const nextDrag = {
@@ -550,8 +574,8 @@ export function ChessBoard({
     ? { maxWidth: typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth }
     : undefined;
 
-  // Ghost piece size based on actual board square size
-  const ghostSize = boardRef.current ? boardRef.current.getBoundingClientRect().width / 8 : 64;
+  // Ghost piece size cached once on pointerdown (zero layout reflow during render)
+  const ghostSize = ghostSizeRef.current || 64;
   const ghostOffsetY = dragState?.pointerType === 'touch' ? -20 : 0;
 
   return (
@@ -586,6 +610,7 @@ export function ChessBoard({
           const legalInfo = legalTargets[sq.id];
           const isDragOver = dragState?.moved && dragState.overSquare === sq.id;
           const isDraggingSource = dragState?.moved && dragState.from === sq.id;
+          const isPieceDraggable = piece && piece.color === turn && canInteract;
           const badge = badges?.[sq.id];
 
           const showRankCoord = showCoordinates && sq.col === 0;
@@ -599,6 +624,7 @@ export function ChessBoard({
             isHighlight ? 'cb-highlight' : '',
             isWrong ? 'cb-wrong' : '',
             isDragOver ? 'cb-drag-over' : '',
+            isPieceDraggable ? 'cb-square-draggable' : '',
           ]
             .filter(Boolean)
             .join(' ');
@@ -735,13 +761,14 @@ export function ChessBoard({
       {/* Floating Dragged Piece */}
       {dragState?.moved && dragState.piece && (
         <div
+          ref={ghostRef}
           className="cb-drag-ghost"
           style={{
             width: `${ghostSize}px`,
             height: `${ghostSize}px`,
-            transform: `translate(${dragState.x - ghostSize / 2}px, ${
+            transform: `translate3d(${dragState.x - ghostSize / 2}px, ${
               dragState.y - ghostSize / 2 + ghostOffsetY
-            }px) scale(1.16)`,
+            }px, 0) scale(1.14)`,
           }}
           aria-hidden="true"
         >

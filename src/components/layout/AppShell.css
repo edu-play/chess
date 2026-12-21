@@ -102,8 +102,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .nav-mobile-actions {

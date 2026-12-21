@@ -17,7 +17,7 @@ export const PIECE_NAMES = {
  * Zero external image URLs. Balanced contrast so ivory White and obsidian Black
  * pieces look sharp across green, wood, slate, and obsidian board themes.
  */
-export function ChessPiece({ type, color = 'w', className = '' }) {
+function ChessPieceImpl({ type, color = 'w', className = '' }) {
   if (!type) return null;
   const pieceType = String(type).toLowerCase();
   const isWhite = color === 'w';
@@ -276,5 +276,7 @@ export function ChessPiece({ type, color = 'w', className = '' }) {
     </svg>
   );
 }
+
+export const ChessPiece = React.memo(ChessPieceImpl);
 
 export default ChessPiece;

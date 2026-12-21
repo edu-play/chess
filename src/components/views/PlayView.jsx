@@ -222,8 +222,13 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
             clearTimeout(timeout);
             resolve(res);
           },
-          reject: () => {
+          reject: (err) => {
             clearTimeout(timeout);
+            const msg = String(err?.message || err || '');
+            if (msg === 'Cancelled') {
+              resolve(null);
+              return;
+            }
             try {
               resolve(searchBestMove(targetFen, options));
             } catch {
@@ -484,36 +489,42 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
         // ignore
       }
 
-      // Coach Mode blunder detection (non-blocking warning toast)
-      if (coachMode && !game.isGameOver()) {
+      // Coach Mode blunder detection (non-blocking; sequences cleanly before bot turn to avoid worker cancellation)
+      const shouldCheckCoach = coachMode && !game.isGameOver();
+      let loss = 0;
+      if (shouldCheckCoach) {
         const beforeProb = scoreToWinProb(beforeScore);
         const afterProb = scoreToWinProb(afterScore);
-        const loss = playerSide === 'w' ? beforeProb - afterProb : afterProb - beforeProb;
-        if (loss >= 14) {
-          // Find better move asynchronously so UI stays instant
-          queryEngineBest(fenBefore, { depth: 2, timeLimitMs: 450, skillLevel: 10 }).then((res) => {
-            bestBefore = res?.bestMove;
-            const isBlunder = loss >= 22;
-            const altSan = bestBefore?.san;
-            if (altSan && altSan === moveObj.san) return;
-            setCoachToast({
-              severity: isBlunder ? 'blunder' : 'mistake',
-              arrow: bestBefore ? { from: bestBefore.from, to: bestBefore.to } : null,
-              playedSan: moveObj.san,
-              bestSan: altSan,
-              messageTh: isBlunder
-                ? `ตา ${moveObj.san} อาจเป็น Blunder!${altSan ? ` ลองดู ${altSan} แทน` : ''}`
-                : `ตา ${moveObj.san} เสียเปรียบพอสมควร${altSan ? ` (${altSan} ดีกว่า)` : ''}`,
-              messageEn: isBlunder
-                ? `${moveObj.san} looks like a blunder!${altSan ? ` Consider ${altSan}.` : ''}`
-                : `${moveObj.san} drops advantage.${altSan ? ` ${altSan} was stronger.` : ''}`,
-            });
-          });
-        }
+        loss = playerSide === 'w' ? beforeProb - afterProb : afterProb - beforeProb;
       }
 
       if (!checkGameOver(game, nextMoves, playerSide)) {
-        triggerBotMove(nextFen, playerSide, nextMoves);
+        if (shouldCheckCoach && loss >= 14) {
+          queryEngineBest(fenBefore, { depth: 2, timeLimitMs: 320, skillLevel: 10 }).then((res) => {
+            bestBefore = res?.bestMove;
+            const isBlunder = loss >= 22;
+            const altSan = bestBefore?.san;
+            if (!altSan || altSan !== moveObj.san) {
+              setCoachToast({
+                severity: isBlunder ? 'blunder' : 'mistake',
+                arrow: bestBefore ? { from: bestBefore.from, to: bestBefore.to } : null,
+                playedSan: moveObj.san,
+                bestSan: altSan,
+                messageTh: isBlunder
+                  ? `ตา ${moveObj.san} อาจเป็น Blunder!${altSan ? ` ลองดู ${altSan} แทน` : ''}`
+                  : `ตา ${moveObj.san} เสียเปรียบพอสมควร${altSan ? ` (${altSan} ดีกว่า)` : ''}`,
+                messageEn: isBlunder
+                  ? `${moveObj.san} looks like a blunder!${altSan ? ` Consider ${altSan}.` : ''}`
+                  : `${moveObj.san} drops advantage.${altSan ? ` ${altSan} was stronger.` : ''}`,
+              });
+            }
+            if (chessRef.current.fen() === nextFen && !chessRef.current.isGameOver()) {
+              triggerBotMove(nextFen, playerSide, nextMoves);
+            }
+          });
+        } else {
+          triggerBotMove(nextFen, playerSide, nextMoves);
+        }
       }
       return true;
     },
