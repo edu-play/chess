@@ -573,9 +573,16 @@ export function analyzeGame(pgnOrMoves, options = {}) {
 
 /**
  * Async game analyzer yielding between plies so Web Worker CANCEL messages interrupt immediately.
+ * Supports optional `options.evaluateTopLines(fen)` to plug in Stockfish 19 WASM cleanly.
  */
 export async function analyzeGameAsync(pgnOrMoves, options = {}) {
-  const { depth = 2, bookMoves = 6, onProgress = null, shouldCancel = null } = options;
+  const {
+    depth = 2,
+    bookMoves = 6,
+    onProgress = null,
+    shouldCancel = null,
+    evaluateTopLines = null,
+  } = options;
   const parsed = parseGameInput(pgnOrMoves, options);
   const plies = buildGameSkeleton(parsed);
   const total = plies.length;
@@ -592,8 +599,15 @@ export async function analyzeGameAsync(pgnOrMoves, options = {}) {
     },
   };
 
+  const evalPosition = async (fen) => {
+    if (typeof evaluateTopLines === 'function') {
+      return evaluateTopLines(fen);
+    }
+    return computeTopLinesSafe(fen, clampedDepth, shouldCancel);
+  };
+
   const analyzedMoves = [];
-  let prevTopLines = total > 0 ? computeTopLinesSafe(plies[0].fenBefore, clampedDepth, shouldCancel) : [];
+  let prevTopLines = total > 0 ? await evalPosition(plies[0].fenBefore) : [];
 
   for (let i = 0; i < total; i++) {
     if (shouldCancel && shouldCancel()) {
@@ -603,7 +617,7 @@ export async function analyzeGameAsync(pgnOrMoves, options = {}) {
     const nextTopLines =
       step.isCheckmate || step.isDraw
         ? []
-        : computeTopLinesSafe(step.fenAfter, clampedDepth, shouldCancel);
+        : await evalPosition(step.fenAfter);
     const moveObj = analyzeSinglePly(step, ctx, prevTopLines, nextTopLines);
     prevTopLines = nextTopLines;
     analyzedMoves.push(moveObj);

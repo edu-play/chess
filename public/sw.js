@@ -1,5 +1,5 @@
 /* ChessMaster Study Service Worker v2 — scope-relative offline-first caching (GitHub Pages & localhost safe) */
-const CACHE_NAME = 'chessmaster-study-v5';
+const CACHE_NAME = 'chessmaster-study-v6';
 
 const resolveInScope = (relativePath) => new URL(relativePath, self.registration.scope).href;
 

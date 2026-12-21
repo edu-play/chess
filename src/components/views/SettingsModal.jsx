@@ -232,6 +232,39 @@ export default function SettingsModal({
             </div>
           </div>
 
+          {/* Chess Engine Choice */}
+          <div className="cv-settings-group">
+            <span className="cv-field-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <Cpu size={14} />
+              {lang === 'th' ? 'เอนจินหมากรุก (Chess Engine)' : 'Chess Engine'}
+            </span>
+            <div className="cv-segmented cv-segmented--two">
+              <button
+                type="button"
+                className={`cv-seg-btn${(safeSettings.engineType || 'stockfish') === 'stockfish' ? ' cv-seg-btn--active' : ''}`}
+                onClick={() => patch({ engineType: 'stockfish' })}
+              >
+                Stockfish 19 (WASM)
+              </button>
+              <button
+                type="button"
+                className={`cv-seg-btn${safeSettings.engineType === 'js' ? ' cv-seg-btn--active' : ''}`}
+                onClick={() => patch({ engineType: 'js' })}
+              >
+                {lang === 'th' ? 'Fast JS (เบาสุด)' : 'Fast JS (Light)'}
+              </button>
+            </div>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+              {(safeSettings.engineType || 'stockfish') === 'stockfish'
+                ? lang === 'th'
+                  ? 'Stockfish 19 Lite (~1.8 MB, NNUE) แม่นยำสูงระดับ 3000+ Elo รองรับออฟไลน์หลังโหลดครั้งแรก'
+                  : 'Stockfish 19 Lite (~1.8 MB, NNUE) — ~3000+ Elo, cached offline after first load.'
+                : lang === 'th'
+                  ? 'เอนจิน JS ในตัว โหลดทันทีไม่ต้องใช้ WASM เหมาะกับเครื่องสเปกต่ำ'
+                  : 'Built-in lightweight JS engine — instant startup on low-end devices.'}
+            </span>
+          </div>
+
           {/* Engine Analysis Depth */}
           <div className="cv-settings-group">
             <span className="cv-field-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>

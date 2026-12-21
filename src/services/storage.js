@@ -10,6 +10,7 @@ export const DEFAULT_STATE = {
     soundEnabled: true,
     showCoordinates: true,
     engineDepth: 2,
+    engineType: 'stockfish',
     dailyGoal: 5,
   },
   srs: {},

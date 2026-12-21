@@ -30,6 +30,11 @@ import {
   scoreToWinProb,
 } from '../../engine/chessEngine';
 import EngineWorker from '../../engine/engineWorker?worker';
+import {
+  createStockfishClient,
+  isStockfishSupported,
+  mapAnalysisDepth,
+} from '../../engine/stockfishClient';
 import { t } from '../../data/i18n';
 import './TrainerViews.css';
 
@@ -102,6 +107,8 @@ export default function AnalysisView({
   const boardTheme = state?.settings?.boardTheme || 'green';
   const showCoordinates = state?.settings?.showCoordinates !== false;
   const engineDepth = Math.min(3, Math.max(1, state?.settings?.engineDepth || 2));
+  const preferredEngine = state?.settings?.engineType || 'stockfish';
+  const useStockfishPref = preferredEngine === 'stockfish' && isStockfishSupported();
 
   const [startingFen, setStartingFen] = useState(null);
   const [timeline, setTimeline] = useState(() => buildTimelineFromChess(new Chess()));
@@ -111,6 +118,7 @@ export default function AnalysisView({
   const [showBestArrow, setShowBestArrow] = useState(true);
   const [topLines, setTopLines] = useState([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [activeEngineLabel, setActiveEngineLabel] = useState(useStockfishPref ? 'Stockfish 19' : 'JS Engine');
   const [userArrows, setUserArrows] = useState([]);
   const [userCircles, setUserCircles] = useState([]);
 
@@ -121,6 +129,8 @@ export default function AnalysisView({
   const [toast, setToast] = useState('');
 
   const workerRef = useRef(null);
+  const sfClientRef = useRef(null);
+  const sfFailedRef = useRef(false);
   const reqIdRef = useRef(0);
   const fallbackTimerRef = useRef(null);
   const toastTimerRef = useRef(null);
@@ -205,6 +215,14 @@ export default function AnalysisView({
     return () => {
       if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (sfClientRef.current) {
+        try {
+          sfClientRef.current.terminate();
+        } catch {
+          // ignore
+        }
+        sfClientRef.current = null;
+      }
       if (worker) {
         try {
           worker.terminate();
@@ -223,6 +241,7 @@ export default function AnalysisView({
   useEffect(() => {
     if (!engineOn) {
       setIsAnalyzing(false);
+      sfClientRef.current?.stop();
       return undefined;
     }
 
@@ -232,8 +251,25 @@ export default function AnalysisView({
 
     if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
 
-    const debounceTimer = setTimeout(() => {
+    const applyBestLineToTimeline = (best) => {
+      if (!best) return;
+      setTimeline((prev) =>
+        prev.map((node) =>
+          node.ply === currentPlyRef.current
+            ? {
+                ...node,
+                score: best.score ?? node.score,
+                mate: best.mate ?? null,
+                winProb: best.winProb ?? scoreToWinProb(best.score ?? 0, best.mate ?? null),
+              }
+            : node
+        )
+      );
+    };
+
+    const runJsFallback = () => {
       if (reqId !== reqIdRef.current) return;
+      setActiveEngineLabel('JS Engine');
 
       if (workerRef.current) {
         try {
@@ -250,7 +286,6 @@ export default function AnalysisView({
         }
       }
 
-      // Main-thread fallback
       fallbackTimerRef.current = setTimeout(() => {
         if (reqId !== reqIdRef.current) return;
         try {
@@ -261,21 +296,7 @@ export default function AnalysisView({
           });
           if (reqId === reqIdRef.current) {
             setTopLines(Array.isArray(lines) ? lines : []);
-            if (lines?.[0]) {
-              const best = lines[0];
-              setTimeline((prev) =>
-                prev.map((node) =>
-                  node.ply === currentPlyRef.current
-                    ? {
-                        ...node,
-                        score: best.score ?? node.score,
-                        mate: best.mate ?? null,
-                        winProb: best.winProb ?? scoreToWinProb(best.score ?? 0, best.mate ?? null),
-                      }
-                    : node
-                )
-              );
-            }
+            applyBestLineToTimeline(lines?.[0]);
           }
         } catch {
           // ignore fallback failure
@@ -283,13 +304,71 @@ export default function AnalysisView({
           if (reqId === reqIdRef.current) setIsAnalyzing(false);
         }
       }, 20);
+    };
+
+    const debounceTimer = setTimeout(() => {
+      if (reqId !== reqIdRef.current) return;
+
+      if (useStockfishPref && !sfFailedRef.current) {
+        try {
+          if (!sfClientRef.current) {
+            sfClientRef.current = createStockfishClient({ hashMb: 16 });
+          }
+          const sfDepth = mapAnalysisDepth(engineDepth);
+          const sfTime = engineDepth === 1 ? 650 : engineDepth === 2 ? 1200 : 2200;
+          setActiveEngineLabel('Stockfish 19');
+
+          sfClientRef.current
+            .getTopLines(currentFen, {
+              multiPv: 3,
+              depth: sfDepth,
+              movetime: sfTime,
+              onUpdate: (liveLines) => {
+                if (reqId !== reqIdRef.current) return;
+                setTopLines(liveLines);
+                applyBestLineToTimeline(liveLines[0]);
+              },
+            })
+            .then((lines) => {
+              if (reqId !== reqIdRef.current) return;
+              setTopLines(Array.isArray(lines) ? lines : []);
+              applyBestLineToTimeline(lines?.[0]);
+              setIsAnalyzing(false);
+            })
+            .catch((err) => {
+              if (reqId !== reqIdRef.current) return;
+              if (err?.message === 'Cancelled') return;
+              // Stockfish failed -> gracefully fall back to built-in JS engine
+              sfFailedRef.current = true;
+              try {
+                sfClientRef.current?.terminate();
+              } catch {
+                // ignore
+              }
+              sfClientRef.current = null;
+              runJsFallback();
+            });
+          return;
+        } catch {
+          sfFailedRef.current = true;
+        }
+      }
+
+      runJsFallback();
     }, 90);
 
     return () => {
       clearTimeout(debounceTimer);
       if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+      if (sfClientRef.current) {
+        try {
+          sfClientRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
     };
-  }, [currentFen, engineOn, engineDepth]);
+  }, [currentFen, engineOn, engineDepth, useStockfishPref]);
 
   // Clear temporary drawn annotations when jumping positions
   const goToPly = useCallback(
@@ -677,7 +756,12 @@ export default function AnalysisView({
             <div className="tv-card-header">
               <h3 className="tv-card-title">
                 <Cpu size={16} color={engineOn ? '#52B788' : undefined} />
-                {isTh ? `เอนจิน (ความลึก ${engineDepth})` : `Engine (Depth ${engineDepth})`}
+                {activeEngineLabel}
+                {topLines[0]?.depth ? (
+                  <span className="tv-badge tv-badge-accent" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem' }}>
+                    d{topLines[0].depth}
+                  </span>
+                ) : null}
                 {isAnalyzing && <Loader2 size={14} className="tv-spin" color="#52B788" />}
               </h3>
               <div style={{ display: 'flex', gap: 6 }}>

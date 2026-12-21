@@ -24,9 +24,14 @@ import EvalGraph from '../board/EvalGraph';
 import { playMoveSound } from '../board/sound';
 import { SAMPLE_GAMES } from '../../data/sampleGames';
 import { CLASSIFICATIONS } from '../../engine/moveClassifier';
-import { analyzeGame } from '../../engine/gameAnalyzer';
+import { analyzeGame, analyzeGameAsync } from '../../engine/gameAnalyzer';
 import { formatScore } from '../../engine/chessEngine';
 import EngineWorker from '../../engine/engineWorker?worker';
+import {
+  createStockfishClient,
+  isStockfishSupported,
+  mapReviewDepth,
+} from '../../engine/stockfishClient';
 import { t } from '../../data/i18n';
 import './TrainerViews.css';
 
@@ -83,12 +88,15 @@ export default function ReviewView({
   const isTh = lang === 'th';
   const boardTheme = state?.settings?.boardTheme || 'green';
   const showCoordinates = state?.settings?.showCoordinates !== false;
-  const engineDepth = Math.min(2, Math.max(1, state?.settings?.engineDepth || 2));
+  const engineDepth = Math.min(3, Math.max(1, state?.settings?.engineDepth || 2));
+  const preferredEngine = state?.settings?.engineType || 'stockfish';
+  const useStockfishPref = preferredEngine === 'stockfish' && isStockfishSupported();
   const savedGames = state?.reviewedGames || [];
 
   const [pgnInput, setPgnInput] = useState('');
   const [pgnError, setPgnError] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
+  const [activeEngineLabel, setActiveEngineLabel] = useState(useStockfishPref ? 'Stockfish 19' : 'JS Engine');
   const [progress, setProgress] = useState({ pct: 0, current: 0, total: 0, move: '' });
   const [analysis, setAnalysis] = useState(null);
   const [activeMeta, setActiveMeta] = useState(null);
@@ -102,6 +110,7 @@ export default function ReviewView({
   const [wrongMove, setWrongMove] = useState(null);
 
   const workerRef = useRef(null);
+  const sfClientRef = useRef(null);
   const cancelRef = useRef(false);
   const wrongTimerRef = useRef(null);
   const lastPayloadPgnRef = useRef(null);
@@ -110,6 +119,14 @@ export default function ReviewView({
     return () => {
       cancelRef.current = true;
       if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+      if (sfClientRef.current) {
+        try {
+          sfClientRef.current.terminate();
+        } catch {
+          // ignore
+        }
+        sfClientRef.current = null;
+      }
       if (workerRef.current) {
         try {
           workerRef.current.terminate();
@@ -194,7 +211,72 @@ export default function ReviewView({
         persistReviewedGame(result, meta, cleaned);
       };
 
-      // Try Web Worker first
+      const onProgressUpdate = (p) => {
+        if (typeof p === 'number') {
+          setProgress((prev) => ({ ...prev, pct: Math.round(p) }));
+        } else if (p) {
+          setProgress({
+            pct: Math.round(p.progress || 0),
+            current: p.current || 0,
+            total: p.total || 1,
+            move: p.move || '',
+          });
+        }
+      };
+
+      // 1. Try Stockfish 19 Lite WASM first when enabled
+      if (useStockfishPref) {
+        let sfClient = null;
+        try {
+          if (sfClientRef.current) {
+            try {
+              sfClientRef.current.terminate();
+            } catch {
+              // ignore
+            }
+          }
+          sfClient = createStockfishClient({ hashMb: 16 });
+          sfClientRef.current = sfClient;
+          setActiveEngineLabel('Stockfish 19');
+          const sfDepth = mapReviewDepth(engineDepth);
+          const sfTime = engineDepth === 1 ? 260 : engineDepth === 2 ? 480 : 800;
+
+          const result = await analyzeGameAsync(cleaned, {
+            depth: Math.min(2, engineDepth),
+            bookMoves: 6,
+            shouldCancel: () => cancelRef.current,
+            onProgress: onProgressUpdate,
+            evaluateTopLines: (fen) =>
+              sfClient.getTopLines(fen, {
+                multiPv: 2,
+                depth: sfDepth,
+                movetime: sfTime,
+                shouldCancel: () => cancelRef.current,
+              }),
+          });
+          sfClient.terminate();
+          if (sfClientRef.current === sfClient) sfClientRef.current = null;
+          finish(result);
+          return;
+        } catch (err) {
+          if (sfClient) {
+            try {
+              sfClient.terminate();
+            } catch {
+              // ignore
+            }
+            if (sfClientRef.current === sfClient) sfClientRef.current = null;
+          }
+          if (cancelRef.current || err?.message === 'Cancelled') {
+            setAnalyzing(false);
+            return;
+          }
+          // Fall through gracefully to built-in JS engineWorker
+        }
+      }
+
+      // 2. Fallback: JS Web Worker (or main thread)
+      setActiveEngineLabel('JS Engine');
       let workerStarted = false;
       try {
         if (workerRef.current) {
@@ -213,12 +295,7 @@ export default function ReviewView({
           const msg = e.data;
           if (!msg || msg.id !== reqId) return;
           if (msg.type === 'PROGRESS') {
-            setProgress({
-              pct: Math.round(msg.progress || 0),
-              current: msg.current || 0,
-              total: msg.total || 1,
-              move: msg.move || '',
-            });
+            onProgressUpdate(msg);
           } else if (msg.type === 'RESULT') {
             finish(msg.result);
             try {
@@ -234,7 +311,6 @@ export default function ReviewView({
         };
 
         worker.onerror = () => {
-          // Fallback to main thread
           workerRef.current = null;
           runFallback();
         };
@@ -243,7 +319,7 @@ export default function ReviewView({
           id: reqId,
           type: 'ANALYZE_GAME',
           pgn: cleaned,
-          options: { depth: engineDepth, bookMoves: 6 },
+          options: { depth: Math.min(2, engineDepth), bookMoves: 6 },
         });
       } catch {
         workerStarted = false;
@@ -255,18 +331,7 @@ export default function ReviewView({
             depth: 1,
             bookMoves: 6,
             shouldCancel: () => cancelRef.current,
-            onProgress: (p) => {
-              if (typeof p === 'number') {
-                setProgress((prev) => ({ ...prev, pct: Math.round(p) }));
-              } else if (p) {
-                setProgress({
-                  pct: Math.round(p.progress || 0),
-                  current: p.current || 0,
-                  total: p.total || 1,
-                  move: p.move || '',
-                });
-              }
-            },
+            onProgress: onProgressUpdate,
           });
           finish(result);
         } catch (err) {
@@ -279,7 +344,7 @@ export default function ReviewView({
         await runFallback();
       }
     },
-    [engineDepth, isTh, persistReviewedGame]
+    [engineDepth, isTh, persistReviewedGame, useStockfishPref]
   );
 
   // Auto-analyze if launched via initialPayload.pgn
@@ -293,6 +358,14 @@ export default function ReviewView({
 
   const handleCancel = () => {
     cancelRef.current = true;
+    if (sfClientRef.current) {
+      try {
+        sfClientRef.current.terminate();
+      } catch {
+        // ignore
+      }
+      sfClientRef.current = null;
+    }
     if (workerRef.current) {
       try {
         workerRef.current.postMessage({ type: 'CANCEL' });
@@ -453,7 +526,9 @@ export default function ReviewView({
         <div className="tv-card tv-empty" style={{ minHeight: 300 }}>
           <Loader2 size={42} className="tv-spin" color="#52B788" />
           <h2 className="tv-title" style={{ fontSize: '1.2rem' }}>
-            {isTh ? 'กำลังวิเคราะห์เกมของคุณ...' : 'Analyzing your game...'}
+            {isTh
+              ? `กำลังวิเคราะห์เกมด้วย ${activeEngineLabel}...`
+              : `Analyzing your game with ${activeEngineLabel}...`}
           </h2>
           <p className="tv-muted" style={{ margin: 0 }}>
             {progress.total > 1

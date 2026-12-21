@@ -28,6 +28,11 @@ import {
   getCapturedPieces,
 } from '../../engine/chessEngine';
 import EngineWorker from '../../engine/engineWorker?worker';
+import {
+  createStockfishClient,
+  isStockfishSupported,
+  mapBotPresetToStockfish,
+} from '../../engine/stockfishClient';
 import './CoreViews.css';
 
 const BOT_LEVELS = [
@@ -153,7 +158,12 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
   const [evalState, setEvalState] = useState({ score: 0, mate: null });
   const [gameOver, setGameOver] = useState(null); // { outcome: 'win'|'loss'|'draw', result: '1-0'|'0-1'|'1/2-1/2', reasonTh, reasonEn, pgn }
 
+  const preferredEngine = settings.engineType || 'stockfish';
+  const useStockfishPref = preferredEngine === 'stockfish' && isStockfishSupported();
+
   const workerRef = useRef(null);
+  const sfClientRef = useRef(null);
+  const sfFailedRef = useRef(false);
   const reqIdRef = useRef(0);
   const pendingRef = useRef(new Map());
   const botTimerRef = useRef(null);
@@ -181,7 +191,6 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
         }
       };
       worker.onerror = () => {
-        // Fallback will happen automatically when worker requests fail
         workerRef.current = null;
       };
       workerRef.current = worker;
@@ -191,6 +200,14 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
 
     return () => {
       if (botTimerRef.current) clearTimeout(botTimerRef.current);
+      if (sfClientRef.current) {
+        try {
+          sfClientRef.current.terminate();
+        } catch {
+          // ignore
+        }
+        sfClientRef.current = null;
+      }
       if (worker) {
         try {
           worker.terminate();
@@ -203,69 +220,104 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
     };
   }, []);
 
-  const queryEngineBest = useCallback((targetFen, options = {}) => {
-    const worker = workerRef.current;
-    if (worker) {
-      return new Promise((resolve) => {
-        const id = ++reqIdRef.current;
-        const timeout = setTimeout(() => {
-          pendingRef.current.delete(id);
-          try {
-            resolve(searchBestMove(targetFen, options));
-          } catch {
-            resolve(null);
+  const queryEngineBest = useCallback(
+    async (targetFen, options = {}) => {
+      // Try Stockfish 19 WASM first when enabled
+      if (useStockfishPref && !sfFailedRef.current) {
+        try {
+          if (!sfClientRef.current) {
+            sfClientRef.current = createStockfishClient({ hashMb: 16 });
           }
-        }, Math.max(2500, (options.timeLimitMs || 1000) + 1800));
+          const sfOpts = mapBotPresetToStockfish(options.skillLevel ?? 10, options.depth ?? 2);
+          const sfRes = await sfClientRef.current.searchBestMove(targetFen, {
+            depth: sfOpts.depth,
+            movetime: Math.min(options.timeLimitMs || sfOpts.movetime, 1400),
+            skillLevel: sfOpts.skillLevel,
+          });
+          if (sfRes) return sfRes;
+        } catch (err) {
+          if (err?.message === 'Cancelled') return null;
+          sfFailedRef.current = true;
+          try {
+            sfClientRef.current?.terminate();
+          } catch {
+            // ignore
+          }
+          sfClientRef.current = null;
+        }
+      }
 
-        pendingRef.current.set(id, {
-          resolve: (res) => {
-            clearTimeout(timeout);
-            resolve(res);
-          },
-          reject: (err) => {
-            clearTimeout(timeout);
-            const msg = String(err?.message || err || '');
-            if (msg === 'Cancelled') {
-              resolve(null);
-              return;
-            }
+      const worker = workerRef.current;
+      if (worker) {
+        return new Promise((resolve) => {
+          const id = ++reqIdRef.current;
+          const timeout = setTimeout(() => {
+            pendingRef.current.delete(id);
             try {
               resolve(searchBestMove(targetFen, options));
             } catch {
               resolve(null);
             }
-          },
-        });
+          }, Math.max(2500, (options.timeLimitMs || 1000) + 1800));
 
-        try {
-          worker.postMessage({ id, type: 'EVAL_BEST', fen: targetFen, options });
-        } catch {
-          clearTimeout(timeout);
-          pendingRef.current.delete(id);
+          pendingRef.current.set(id, {
+            resolve: (res) => {
+              clearTimeout(timeout);
+              resolve(res);
+            },
+            reject: (err) => {
+              clearTimeout(timeout);
+              const msg = String(err?.message || err || '');
+              if (msg === 'Cancelled') {
+                resolve(null);
+                return;
+              }
+              try {
+                resolve(searchBestMove(targetFen, options));
+              } catch {
+                resolve(null);
+              }
+            },
+          });
+
+          try {
+            worker.postMessage({ id, type: 'EVAL_BEST', fen: targetFen, options });
+          } catch {
+            clearTimeout(timeout);
+            pendingRef.current.delete(id);
+            try {
+              resolve(searchBestMove(targetFen, options));
+            } catch {
+              resolve(null);
+            }
+          }
+        });
+      }
+
+      return new Promise((resolve) => {
+        setTimeout(() => {
           try {
             resolve(searchBestMove(targetFen, options));
           } catch {
             resolve(null);
           }
-        }
+        }, 20);
       });
-    }
-
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        try {
-          resolve(searchBestMove(targetFen, options));
-        } catch {
-          resolve(null);
-        }
-      }, 20);
-    });
-  }, []);
+    },
+    [useStockfishPref]
+  );
 
   const cancelPendingBot = useCallback(() => {
     if (botTimerRef.current) {
       clearTimeout(botTimerRef.current);
       botTimerRef.current = null;
+    }
+    if (sfClientRef.current) {
+      try {
+        sfClientRef.current.stop();
+      } catch {
+        // ignore
+      }
     }
     if (workerRef.current) {
       try {
