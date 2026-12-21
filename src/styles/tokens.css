@@ -1,0 +1,229 @@
+/* ==========================================================================
+   ChessMaster Study — Design Tokens ("Master's Study" Aesthetic)
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Core dark warm charcoal / walnut slate surfaces */
+  --bg-app: #14171B;
+  --bg-surface: #1C2026;
+  --bg-elevated: #242932;
+  --bg-hover: #2C323D;
+  --bg-inset: #101316;
+  --bg-overlay: rgba(8, 10, 13, 0.72);
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-accent: rgba(64, 168, 122, 0.45);
+
+  /* Typography */
+  --font-sans: 'Inter', 'Noto Sans Thai', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 0.9375rem;  /* 15px */
+  --text-md: 1rem;         /* 16px */
+  --text-lg: 1.125rem;     /* 18px */
+  --text-xl: 1.375rem;     /* 22px */
+  --text-2xl: 1.75rem;     /* 28px */
+  --text-3xl: 2.25rem;     /* 36px */
+
+  /* Warm ivory text hierarchy */
+  --text-primary: #F2EFE9;
+  --text-secondary: #A9A49A;
+  --text-muted: #706D67;
+  --text-inverse: #14171B;
+
+  /* Tournament emerald & warm gold accents */
+  --accent: #40A87A;
+  --accent-hover: #52B788;
+  --accent-active: #348E66;
+  --accent-soft: rgba(64, 168, 122, 0.16);
+  --accent-border: rgba(64, 168, 122, 0.38);
+
+  --gold: #D4A843;
+  --gold-hover: #E0B95B;
+  --gold-soft: rgba(212, 168, 67, 0.15);
+
+  /* Semantic feedback */
+  --danger: #D64545;
+  --danger-hover: #E25858;
+  --danger-soft: rgba(214, 69, 69, 0.16);
+  --warning: #E9C46A;
+  --warning-soft: rgba(233, 196, 106, 0.16);
+  --info: #5B8DEF;
+  --info-soft: rgba(91, 141, 239, 0.16);
+
+  /* Move classification tokens */
+  --cls-brilliant: #26C2C9;
+  --cls-great: #5B8DEF;
+  --cls-best: #52B788;
+  --cls-excellent: #74C69D;
+  --cls-good: #8FA89B;
+  --cls-book: #C29B61;
+  --cls-inaccuracy: #E9C46A;
+  --cls-mistake: #E76F51;
+  --cls-blunder: #D64545;
+  --cls-miss: #E05A6D;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.34);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.48);
+  --shadow-board: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-glow-accent: 0 0 0 3px rgba(64, 168, 122, 0.26);
+
+  /* Layout metrics */
+  --sidebar-width: 240px;
+  --topbar-height: 58px;
+  --bottom-nav-height: 64px;
+  --container-max: 1360px;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-nav: 40;
+  --z-modal: 80;
+  --z-toast: 100;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+
+  /* Default board palette (Classic Tournament Green) */
+  --board-light: #EEEED2;
+  --board-dark: #769656;
+  --board-coord-light: #769656;
+  --board-coord-dark: #EEEED2;
+  --board-selected: rgba(246, 214, 96, 0.56);
+  --board-last-move: rgba(246, 214, 96, 0.4);
+  --board-highlight: rgba(64, 168, 122, 0.42);
+  --board-check: radial-gradient(circle, rgba(226, 62, 62, 0.92) 0%, rgba(214, 69, 69, 0.45) 55%, rgba(214, 69, 69, 0) 74%);
+  --board-frame: #232A24;
+  --board-legal-dot: rgba(20, 23, 27, 0.26);
+  --board-legal-ring: rgba(20, 23, 27, 0.28);
+
+  /* Eval bar colors */
+  --eval-white: #F2EFE9;
+  --eval-black: #1E2228;
+  --eval-divider: rgba(64, 168, 122, 0.5);
+
+  /* Scrollbar */
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
+}
+
+/* ==========================================================================
+   Light Theme ("Warm Parchment Study")
+   ========================================================================== */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-app: #F4F1EA;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #ECE8DF;
+  --bg-hover: #E3DED3;
+  --bg-inset: #E8E3D9;
+  --bg-overlay: rgba(22, 24, 28, 0.46);
+
+  --border-subtle: rgba(28, 25, 23, 0.09);
+  --border-strong: rgba(28, 25, 23, 0.18);
+  --border-accent: rgba(45, 138, 98, 0.45);
+
+  --text-primary: #1D1F22;
+  --text-secondary: #58544D;
+  --text-muted: #847F75;
+  --text-inverse: #F7F5F0;
+
+  --accent: #2E8B63;
+  --accent-hover: #369D70;
+  --accent-active: #257251;
+  --accent-soft: rgba(46, 139, 99, 0.12);
+  --accent-border: rgba(46, 139, 99, 0.34);
+
+  --gold: #B88B28;
+  --gold-hover: #9F7720;
+  --gold-soft: rgba(184, 139, 40, 0.14);
+
+  --shadow-sm: 0 2px 6px rgba(28, 25, 23, 0.06);
+  --shadow-md: 0 8px 24px rgba(28, 25, 23, 0.09);
+  --shadow-lg: 0 18px 48px rgba(28, 25, 23, 0.15);
+  --shadow-board: 0 12px 32px rgba(28, 25, 23, 0.18), 0 0 0 1px rgba(28, 25, 23, 0.1);
+  --shadow-glow-accent: 0 0 0 3px rgba(46, 139, 99, 0.22);
+
+  --eval-white: #FAF8F4;
+  --eval-black: #2A2E35;
+
+  --scrollbar-thumb: rgba(28, 25, 23, 0.16);
+  --scrollbar-thumb-hover: rgba(28, 25, 23, 0.28);
+}
+
+/* ==========================================================================
+   Board Themes
+   ========================================================================== */
+[data-board-theme="green"] {
+  --board-light: #EEEED2;
+  --board-dark: #769656;
+  --board-coord-light: #769656;
+  --board-coord-dark: #EEEED2;
+  --board-last-move: rgba(246, 214, 96, 0.44);
+  --board-selected: rgba(246, 214, 96, 0.6);
+  --board-frame: #252E24;
+}
+
+[data-board-theme="wood"] {
+  --board-light: #EEDBB8;
+  --board-dark: #A67648;
+  --board-coord-light: #8C5E35;
+  --board-coord-dark: #F4E6CC;
+  --board-last-move: rgba(235, 198, 82, 0.44);
+  --board-selected: rgba(246, 214, 96, 0.58);
+  --board-frame: #3D2B1F;
+}
+
+[data-board-theme="slate"] {
+  --board-light: #D7DFE6;
+  --board-dark: #5F768C;
+  --board-coord-light: #5F768C;
+  --board-coord-dark: #E3EAF0;
+  --board-last-move: rgba(235, 200, 90, 0.38);
+  --board-selected: rgba(91, 141, 239, 0.46);
+  --board-frame: #232C35;
+}
+
+[data-board-theme="obsidian"] {
+  --board-light: #8E969E;
+  --board-dark: #3B424B;
+  --board-coord-light: #3B424B;
+  --board-coord-dark: #C2C8CE;
+  --board-last-move: rgba(64, 168, 122, 0.42);
+  --board-selected: rgba(64, 168, 122, 0.55);
+  --board-frame: #181C21;
+  --board-legal-dot: rgba(242, 239, 233, 0.34);
+  --board-legal-ring: rgba(242, 239, 233, 0.38);
+}

@@ -1,0 +1,139 @@
+/* ==========================================================================
+   EvalBar — Vertical & Horizontal Evaluation Bar Styles
+   ========================================================================== */
+
+.eb-bar {
+  position: relative;
+  border-radius: var(--radius-xs, 4px);
+  overflow: hidden;
+  background: var(--eval-black, #1E2228);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(0, 0, 0, 0.24));
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.eb-vertical {
+  width: 28px;
+  height: 100%;
+  min-height: 220px;
+}
+
+.eb-horizontal {
+  width: 100%;
+  height: 22px;
+}
+
+.eb-black-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--eval-black, #1E2228);
+}
+
+.eb-white-fill {
+  position: absolute;
+  background: var(--eval-white, #F2EFE9);
+  transition: height 420ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    width 420ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Vertical anchor: White on bottom normally, top when flipped */
+.eb-vertical.eb-normal .eb-white-fill {
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.eb-vertical.eb-flipped .eb-white-fill {
+  left: 0;
+  right: 0;
+  top: 0;
+}
+
+/* Horizontal anchor: White on left normally, right when flipped */
+.eb-horizontal.eb-normal .eb-white-fill {
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.eb-horizontal.eb-flipped .eb-white-fill {
+  top: 0;
+  bottom: 0;
+  right: 0;
+}
+
+/* Center equality tick mark */
+.eb-center-tick {
+  position: absolute;
+  background: var(--eval-divider, rgba(64, 168, 122, 0.55));
+  pointer-events: none;
+  z-index: 2;
+}
+
+.eb-vertical .eb-center-tick {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+}
+
+.eb-horizontal .eb-center-tick {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+}
+
+/* Numeric score label */
+.eb-label {
+  position: absolute;
+  z-index: 3;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.eb-label-white {
+  color: #1D2026;
+}
+
+.eb-label-black {
+  color: #F2EFE9;
+}
+
+/* Vertical label placement */
+.eb-vertical .eb-label {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.eb-vertical.eb-normal .eb-label-white,
+.eb-vertical.eb-flipped .eb-label-black {
+  bottom: 5px;
+}
+
+.eb-vertical.eb-normal .eb-label-black,
+.eb-vertical.eb-flipped .eb-label-white {
+  top: 5px;
+}
+
+/* Horizontal label placement */
+.eb-horizontal .eb-label {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.eb-horizontal.eb-normal .eb-label-white,
+.eb-horizontal.eb-flipped .eb-label-black {
+  left: 6px;
+}
+
+.eb-horizontal.eb-normal .eb-label-black,
+.eb-horizontal.eb-flipped .eb-label-white {
+  right: 6px;
+}

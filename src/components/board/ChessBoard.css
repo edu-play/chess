@@ -1,0 +1,317 @@
+/* ==========================================================================
+   ChessBoard — Responsive Interactive Chessboard Styles
+   ========================================================================== */
+
+.cb-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cb-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-md, 10px);
+  overflow: hidden;
+  background: var(--board-frame, #232A24);
+  border: 3px solid var(--board-frame, #232A24);
+  box-shadow: var(--shadow-board, 0 14px 36px rgba(0, 0, 0, 0.52));
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.cb-board.cb-shake-a {
+  animation: cb-shake-x-a 340ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.cb-board.cb-shake-b {
+  animation: cb-shake-x-b 340ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes cb-shake-x-a {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-6px); }
+  36% { transform: translateX(5px); }
+  54% { transform: translateX(-4px); }
+  72% { transform: translateX(3px); }
+  88% { transform: translateX(-1px); }
+}
+
+@keyframes cb-shake-x-b {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-6px); }
+  36% { transform: translateX(5px); }
+  54% { transform: translateX(-4px); }
+  72% { transform: translateX(3px); }
+  88% { transform: translateX(-1px); }
+}
+
+/* Individual square */
+.cb-square {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.cb-square.cb-light {
+  background-color: var(--board-light, #EEEED2);
+  color: var(--board-coord-light, #769656);
+}
+
+.cb-square.cb-dark {
+  background-color: var(--board-dark, #769656);
+  color: var(--board-coord-dark, #EEEED2);
+}
+
+/* State tints layered with pseudo-element so underlying board hues remain rich */
+.cb-square.cb-last-move::before,
+.cb-square.cb-selected::before,
+.cb-square.cb-highlight::before,
+.cb-square.cb-wrong::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cb-square.cb-last-move::before {
+  background: var(--board-last-move, rgba(246, 214, 96, 0.42));
+}
+
+.cb-square.cb-selected::before {
+  background: var(--board-selected, rgba(246, 214, 96, 0.6));
+}
+
+.cb-square.cb-highlight::before {
+  background: var(--board-highlight, rgba(64, 168, 122, 0.42));
+  box-shadow: inset 0 0 0 3px var(--accent, #40A87A);
+  animation: cb-pulse-highlight 1.35s ease-in-out infinite;
+}
+
+@keyframes cb-pulse-highlight {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.cb-square.cb-wrong::before {
+  background: rgba(214, 69, 69, 0.56);
+  animation: cb-flash-wrong 650ms ease-out forwards;
+}
+
+@keyframes cb-flash-wrong {
+  0% { opacity: 1; }
+  100% { opacity: 0.35; }
+}
+
+.cb-square.cb-drag-over {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.72);
+  z-index: 3;
+}
+
+/* Check glow behind king */
+.cb-check-glow {
+  position: absolute;
+  inset: 0;
+  background: var(
+    --board-check,
+    radial-gradient(circle, rgba(226, 62, 62, 0.92) 0%, rgba(214, 69, 69, 0.45) 55%, rgba(214, 69, 69, 0) 74%)
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Piece container */
+.cb-piece {
+  position: relative;
+  width: 92%;
+  height: 92%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+  pointer-events: none;
+  transition: transform 90ms ease, opacity 90ms ease;
+}
+
+.cb-piece-draggable {
+  cursor: grab;
+}
+
+.cb-interactive .cb-square:has(.cb-piece-draggable) {
+  cursor: grab;
+}
+
+.cb-piece-ghosted {
+  opacity: 0.28;
+}
+
+.cb-piece-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 1.5px 1.8px rgba(0, 0, 0, 0.26));
+  pointer-events: none;
+}
+
+/* Floating piece during pointer drag */
+.cb-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: transform;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grabbing;
+}
+
+.cb-drag-ghost .cb-piece-svg {
+  width: 96%;
+  height: 96%;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.42));
+}
+
+/* Coordinates */
+.cb-coord {
+  position: absolute;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-weight: 700;
+  font-size: clamp(8px, 1.8cqw, 11px);
+  line-height: 1;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.9;
+}
+
+.cb-coord-rank {
+  top: 5%;
+  left: 6%;
+}
+
+.cb-coord-file {
+  bottom: 4%;
+  right: 6%;
+}
+
+/* Legal move indicators */
+.cb-legal-dot {
+  position: absolute;
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: var(--board-legal-dot, rgba(20, 23, 27, 0.26));
+  z-index: 5;
+  pointer-events: none;
+}
+
+.cb-legal-ring {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: clamp(3px, 0.85cqw, 6px) solid var(--board-legal-ring, rgba(20, 23, 27, 0.28));
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Classification badge on destination square */
+.cb-badge {
+  position: absolute;
+  top: 3%;
+  right: 3%;
+  min-width: 34%;
+  height: 34%;
+  padding: 0 3px;
+  border-radius: 9999px;
+  color: #FFFFFF;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: clamp(9px, 1.9cqw, 13px);
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+  letter-spacing: -0.02em;
+}
+
+/* SVG Arrows & Circles overlay */
+.cb-overlay-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* Promotion picker overlay */
+.cb-promo-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 12, 16, 0.46);
+  z-index: 12;
+  backdrop-filter: blur(1px);
+}
+
+.cb-promo-menu {
+  position: absolute;
+  width: 12.5%;
+  height: 50%;
+  display: flex;
+  background: var(--bg-surface, #1C2026);
+  border-radius: var(--radius-sm, 6px);
+  box-shadow: var(--shadow-lg, 0 18px 48px rgba(0, 0, 0, 0.52));
+  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.18));
+  overflow: hidden;
+  z-index: 13;
+}
+
+.cb-promo-option {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6%;
+  border: none;
+  background: #FAF6EE;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.cb-promo-option + .cb-promo-option {
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.cb-promo-option:hover,
+.cb-promo-option:focus-visible {
+  background: #E9F5EE;
+  outline: none;
+  transform: scale(1.06);
+}
+
+.cb-promo-option .cb-piece-svg {
+  width: 90%;
+  height: 90%;
+}
+
+/* Support container queries gracefully for crisp responsive scaling */
+.cb-board {
+  container-type: inline-size;
+}

@@ -1,0 +1,26 @@
+# ChessMaster Study — ฝึกและวิเคราะห์หมากรุกสากล (PWA)
+
+เว็บและแอปมือถือ (Progressive Web App) สำหรับฝึกและวิเคราะห์หมากรุกสากลที่รวมจุดเด่นของ **chess.com** และ **ChessReps** ไว้ในที่เดียว ใช้งานได้ทั้งออนไลน์และออฟไลน์
+
+## ฟีเจอร์หลัก
+- **Opening Repertoire & SM-2 Spaced Repetition (แนว ChessReps)**: เปิดหมาก 8 ระบบ (ขาว 4 / ดำ 4) รวม 24 ไลน์ พร้อมโหมด Learn/Test, คำอธิบายไทย/อังกฤษ และเพิ่มไลน์ PGN ของตัวเองได้
+- **Game Review (แนว chess.com)**: วิเคราะห์เกมเต็มรูปแบบด้วย Web Worker Chess Engine, วงแหวน Accuracy %, แยกประเภทตาเดิน 10 ระดับ (`!!`, `!`, `★`, `✓`, `○`, `📖`, `?!`, `?`, `??`, `×`), กราฟ `EvalGraph` และโหมดลองแก้ Mistake/Blunder
+- **Analysis Board**: Multi-PV Top 3 เส้นทางแบบเรียลไทม์, วาดลูกศร/วงกลม, นำเข้า/คัดลอก FEN & PGN
+- **Tactical Puzzles**: โจทย์กลยุทธ์ 28 ข้อ 9 หมวด พร้อมระบบ Elo rating, Streak และ Hint 2 ขั้น
+- **Play vs Coach Bot**: บอท 5 ระดับ (~800–2100) พร้อมโหมดโค้ชเตือน Blunder สด
+- **Mobile PWA Ready**: ไอคอน PNG + Maskable สำหรับ iOS/Android, App Shortcuts, Service Worker ออฟไลน์, Haptic Feedback และ Responsive เต็มจอ
+
+## การรันในเครื่อง
+```bash
+npm install
+npm run dev
+```
+
+## การ Build Production
+```bash
+npm run build
+npm run preview
+```
+
+## Hosting
+Deploy อัตโนมัติผ่าน GitHub Actions ไปยัง **GitHub Pages** เมื่อ push ขึ้น branch `main`

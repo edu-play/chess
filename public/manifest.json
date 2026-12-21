@@ -1,0 +1,55 @@
+{
+  "id": "./",
+  "name": "ChessMaster Study — ฝึกหมากรุกสากล",
+  "short_name": "ChessMaster",
+  "description": "ฝึก Opening แบบ Spaced Repetition โจทย์กลยุทธ์ วิเคราะห์เกม และเล่นกับบอท ใช้งานได้แบบออฟไลน์",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#14171B",
+  "theme_color": "#40A87A",
+  "categories": ["games", "education"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "ฝึก Opening",
+      "short_name": "Opening",
+      "url": "./?tab=repertoire",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "โจทย์ Tactics",
+      "short_name": "Puzzles",
+      "url": "./?tab=puzzles",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "วิเคราะห์เกม",
+      "short_name": "Review",
+      "url": "./?tab=review",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ChessMaster Study Logo">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E242B" />
+      <stop offset="100%" stop-color="#111418" />
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#52B788" />
+      <stop offset="100%" stop-color="#2D8A62" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E6C265" />
+      <stop offset="100%" stop-color="#C0922F" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded dark walnut-slate tile -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgGrad)" stroke="#40A87A" stroke-opacity="0.35" stroke-width="6" />
+
+  <!-- Subtle inner study border ring -->
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="none" stroke="#D4A843" stroke-opacity="0.18" stroke-width="3" />
+
+  <!-- Soft emerald glow behind knight -->
+  <circle cx="256" cy="248" r="138" fill="#40A87A" fill-opacity="0.12" />
+
+  <!-- Minimalist Knight Silhouette -->
+  <path
+    d="M172 372 L344 372 L344 344 L318 344 C318 294 334 252 334 214 C334 156 292 122 238 122 L222 100 L204 128 C172 138 152 168 150 202 L144 226 C140 242 152 256 168 256 L192 252 C202 250 212 246 218 240 C222 268 196 296 176 344 L172 344 Z"
+    fill="url(#emeraldGrad)"
+    stroke="#F2EFE9"
+    stroke-opacity="0.22"
+    stroke-width="4"
+    stroke-linejoin="round"
+  />
+
+  <!-- Gold collar accent & geometric eye -->
+  <rect x="162" y="378" width="192" height="22" rx="11" fill="url(#goldGrad)" />
+  <circle cx="206" cy="182" r="9" fill="#14171B" />
+  <circle cx="203" cy="179" r="3" fill="#F2EFE9" fill-opacity="0.85" />
+
+  <!-- Stylized mane notch -->
+  <path
+    d="M242 122 C282 128 314 160 314 212 C314 244 300 284 298 334"
+    fill="none"
+    stroke="#D4A843"
+    stroke-opacity="0.55"
+    stroke-width="5"
+    stroke-linecap="round"
+  />
+</svg>

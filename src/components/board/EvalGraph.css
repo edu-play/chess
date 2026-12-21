@@ -1,0 +1,115 @@
+/* ==========================================================================
+   EvalGraph — Interactive Evaluation Advantage Chart
+   ========================================================================== */
+
+.eg-container {
+  position: relative;
+  width: 100%;
+  background: var(--bg-inset, #101316);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-md, 10px);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.eg-container:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-glow-accent, 0 0 0 3px rgba(64, 168, 122, 0.26));
+}
+
+.eg-empty {
+  cursor: default;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+}
+
+.eg-empty-line {
+  width: 100%;
+  height: 1px;
+  background: var(--border-strong, rgba(255, 255, 255, 0.16));
+}
+
+.eg-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.eg-midline {
+  stroke: var(--border-strong, rgba(255, 255, 255, 0.18));
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.eg-fill-white {
+  fill: var(--eval-white, #F2EFE9);
+  fill-opacity: 0.85;
+}
+
+.eg-fill-black {
+  fill: #2B313B;
+  fill-opacity: 0.92;
+}
+
+[data-theme="light"] .eg-fill-white {
+  fill: #FFFFFF;
+  fill-opacity: 0.96;
+}
+
+[data-theme="light"] .eg-fill-black {
+  fill: #2F353F;
+  fill-opacity: 0.84;
+}
+
+.eg-line {
+  fill: none;
+  stroke: var(--text-secondary, #A9A49A);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.eg-hover-line {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+[data-theme="light"] .eg-hover-line {
+  stroke: rgba(20, 23, 27, 0.3);
+}
+
+.eg-playhead {
+  stroke: var(--accent, #40A87A);
+  stroke-width: 2;
+}
+
+.eg-tooltip {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs, 4px);
+  background: rgba(16, 19, 22, 0.92);
+  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.16));
+  color: #F2EFE9;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(0, 0, 0, 0.3));
+}
+
+.eg-tip-move {
+  color: #A9A49A;
+}
+
+.eg-tip-score {
+  color: #F2EFE9;
+}
