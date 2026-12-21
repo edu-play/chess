@@ -102,7 +102,8 @@ export default function RepertoireView({
   const [wrongMove, setWrongMove] = useState(null);
   const [badges, setBadges] = useState({});
   const [feedback, setFeedback] = useState(null); // { type: 'success'|'error'|'hint'|'info', title, text }
-  const [showHintArrow, setShowHintArrow] = useState(false);
+  const [showHint, setShowHint] = useState(false);
+  const [showRevealArrow, setShowRevealArrow] = useState(false);
   const [mistakes, setMistakes] = useState(0);
   const [usedReveal, setUsedReveal] = useState(false);
   const [lineComplete, setLineComplete] = useState(false);
@@ -182,7 +183,8 @@ export default function RepertoireView({
       setLastMove(null);
       setWrongMove(null);
       setBadges({});
-      setShowHintArrow(false);
+      setShowHint(false);
+      setShowRevealArrow(false);
       setMistakes(0);
       setUsedReveal(false);
       setLineComplete(false);
@@ -302,7 +304,8 @@ export default function RepertoireView({
       const stepObj = activeLine.moves[plyIndex];
       oppTimerRef.current = setTimeout(() => {
         setIsOppThinking(false);
-        setShowHintArrow(false);
+        setShowHint(false);
+        setShowRevealArrow(false);
         applyLineMove(currentFen, stepObj, plyIndex, false, false);
       }, plyIndex === 0 ? 420 : 580);
       return () => {
@@ -322,10 +325,10 @@ export default function RepertoireView({
     return resolved ? { ...step, resolved } : null;
   }, [activeLine, lineComplete, plyIndex, currentFen]);
 
-  // Compute arrows for Learn mode / Hint
+  // Compute arrows for Learn mode or Reveal (NEVER for Hint!)
   const boardArrows = useMemo(() => {
     const arr = [];
-    if (currentExpectedMove && (drillMode === 'learn' || showHintArrow)) {
+    if (currentExpectedMove && (drillMode === 'learn' || showRevealArrow)) {
       arr.push({
         from: currentExpectedMove.resolved.from,
         to: currentExpectedMove.resolved.to,
@@ -340,7 +343,13 @@ export default function RepertoireView({
       }
     }
     return arr;
-  }, [currentExpectedMove, drillMode, showHintArrow]);
+  }, [currentExpectedMove, drillMode, showRevealArrow]);
+
+  // Green pulsing square highlight for Hint (exact match with PuzzlesView screenshot!)
+  const hintHighlightSquare =
+    currentExpectedMove && showHint && !showRevealArrow && drillMode !== 'learn'
+      ? currentExpectedMove.resolved.from
+      : null;
 
   // Handle user move on board
   const handleUserMove = useCallback(
@@ -356,7 +365,8 @@ export default function RepertoireView({
       if (!attempt) return false;
 
       if (attempt.san === currentExpectedMove.san) {
-        setShowHintArrow(false);
+        setShowHint(false);
+        setShowRevealArrow(false);
         setWrongMove(null);
         applyLineMove(currentFen, currentExpectedMove, plyIndex, true, false);
         return true;
@@ -380,11 +390,43 @@ export default function RepertoireView({
     [activeLine, lineComplete, isOppThinking, currentExpectedMove, currentFen, plyIndex, applyLineMove, isTh]
   );
 
+  const handleToggleHint = () => {
+    if (!currentExpectedMove || isOppThinking || lineComplete) return;
+    const next = !showHint;
+    setShowHint(next);
+    if (next) {
+      setShowRevealArrow(false);
+      setFeedback({
+        type: 'hint',
+        title: isTh ? 'คำใบ้' : 'Hint',
+        text: isTh
+          ? `ลองพิจารณาเดินตัวหมากที่ช่อง ${currentExpectedMove.resolved.from}`
+          : `Try moving the piece on ${currentExpectedMove.resolved.from}`,
+      });
+    }
+  };
+
   const handleRevealMove = () => {
     if (!currentExpectedMove || isOppThinking || lineComplete) return;
     setUsedReveal(true);
-    setMistakes((m) => m + 1);
-    setShowHintArrow(false);
+    setShowHint(false);
+
+    // 1st click: draw the cyan arrow on the board so the player sees the move
+    if (!showRevealArrow) {
+      setMistakes((m) => m + 1);
+      setShowRevealArrow(true);
+      setFeedback({
+        type: 'hint',
+        title: isTh ? `เฉลยตานี้: ${currentExpectedMove.san}` : `Answer: ${currentExpectedMove.san}`,
+        text: isTh
+          ? 'เดินตามลูกศร หรือกด "เดินให้" อีกครั้งเพื่อเล่นอัตโนมัติ'
+          : 'Follow the arrow, or tap "Play Move" to advance automatically.',
+      });
+      return;
+    }
+
+    // 2nd click: auto-play the revealed move
+    setShowRevealArrow(false);
     applyLineMove(currentFen, currentExpectedMove, plyIndex, true, true);
   };
 
@@ -739,6 +781,7 @@ export default function RepertoireView({
                 arrows={boardArrows}
                 badges={badges}
                 wrongMove={wrongMove}
+                highlightSquare={hintHighlightSquare}
                 interactive={!lineComplete && !isOppThinking && !!currentExpectedMove}
                 showCoordinates={showCoordinates}
                 boardTheme={boardTheme}
@@ -748,20 +791,26 @@ export default function RepertoireView({
             <div className="tv-controls">
               <div className="tv-controls-group">
                 <button
-                  className={`tv-btn tv-btn-sm ${showHintArrow ? 'tv-btn-active' : ''}`}
-                  disabled={!currentExpectedMove || lineComplete || isOppThinking}
-                  onClick={() => setShowHintArrow((v) => !v)}
+                  className={`tv-btn tv-btn-sm ${showHint ? 'tv-btn-active' : ''}`}
+                  disabled={!currentExpectedMove || lineComplete || isOppThinking || drillMode === 'learn'}
+                  onClick={handleToggleHint}
                 >
                   <Lightbulb size={15} />
                   {isTh ? 'คำใบ้' : 'Hint'}
                 </button>
                 <button
-                  className="tv-btn tv-btn-sm"
+                  className={`tv-btn tv-btn-sm ${showRevealArrow ? 'tv-btn-active' : ''}`}
                   disabled={!currentExpectedMove || lineComplete || isOppThinking}
                   onClick={handleRevealMove}
                 >
                   <Eye size={15} />
-                  {isTh ? 'เฉลย' : 'Reveal'}
+                  {showRevealArrow
+                    ? isTh
+                      ? 'เดินให้'
+                      : 'Play Move'
+                    : isTh
+                      ? 'เฉลย'
+                      : 'Reveal'}
                 </button>
               </div>
               <button

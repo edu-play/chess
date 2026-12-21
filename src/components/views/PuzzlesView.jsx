@@ -286,7 +286,7 @@ export default function PuzzlesView({ state = {}, onUpdateState, lang = 'th' }) 
 
   const handleHint = () => {
     if (status !== 'playing' || !puzzle) return;
-    setHintLevel((lvl) => Math.min(2, lvl + 1));
+    setHintLevel((lvl) => (lvl === 1 ? 0 : 1));
     setFeedback({
       type: 'hint',
       title: isTh ? 'คำใบ้' : 'Hint',
@@ -300,10 +300,24 @@ export default function PuzzlesView({ state = {}, onUpdateState, lang = 'th' }) 
       setAttemptFailed(true);
       recordResult(false);
     }
+
+    // 1st click: show the cyan arrow on the board without ending the position
+    if (hintLevel < 2 && status === 'playing' && expectedMoveInfo) {
+      setHintLevel(2);
+      setFeedback({
+        type: 'hint',
+        title: isTh ? `เฉลยตานี้: ${expectedMoveInfo.san}` : `Solution move: ${expectedMoveInfo.san}`,
+        text: isTh
+          ? 'เดินตามลูกศร หรือกด "เดินเฉลย" อีกครั้งเพื่อดูจนจบสาย'
+          : 'Play along the arrow, or tap "Play Solution" to see the full line.',
+      });
+      return;
+    }
+
+    // 2nd click: play out the full solution sequence and show explanation
     setStatus('failed');
     setHintLevel(2);
 
-    // Play the remaining solution sequence to show final position clearly
     const chess = new Chess(puzzle.fen);
     let last = null;
     for (const san of puzzle.solution) {
@@ -330,7 +344,7 @@ export default function PuzzlesView({ state = {}, onUpdateState, lang = 'th' }) 
     if (next) loadPuzzle(next);
   };
 
-  // Board arrows for hint level 2
+  // Board arrows for Solution (hintLevel === 2) ONLY — never on Hint
   const arrows = useMemo(() => {
     if (hintLevel >= 2 && expectedMoveInfo && status === 'playing') {
       return [{ from: expectedMoveInfo.from, to: expectedMoveInfo.to, color: '#26C2C9' }];
@@ -338,6 +352,7 @@ export default function PuzzlesView({ state = {}, onUpdateState, lang = 'th' }) 
     return [];
   }, [hintLevel, expectedMoveInfo, status]);
 
+  // Square highlight for Hint (hintLevel === 1) — matches green pulsing border style
   const highlightSquare = hintLevel === 1 && expectedMoveInfo && status === 'playing' ? expectedMoveInfo.from : null;
 
   if (!puzzle) {
@@ -440,20 +455,26 @@ export default function PuzzlesView({ state = {}, onUpdateState, lang = 'th' }) 
           <div className="tv-controls">
             <div className="tv-controls-group">
               <button
-                className="tv-btn tv-btn-sm"
+                className={`tv-btn tv-btn-sm ${hintLevel === 1 ? 'tv-btn-active' : ''}`}
                 disabled={status !== 'playing' || isOppThinking}
                 onClick={handleHint}
               >
                 <Lightbulb size={15} />
-                {hintLevel === 0 ? (isTh ? 'คำใบ้' : 'Hint') : isTh ? 'ชี้ลูกศร' : 'Show Arrow'}
+                {isTh ? 'คำใบ้' : 'Hint'}
               </button>
               <button
-                className="tv-btn tv-btn-sm"
+                className={`tv-btn tv-btn-sm ${hintLevel >= 2 ? 'tv-btn-active' : ''}`}
                 disabled={status !== 'playing' || isOppThinking}
                 onClick={handleShowSolution}
               >
                 <Eye size={15} />
-                {isTh ? 'ดูเฉลย' : 'Solution'}
+                {hintLevel >= 2
+                  ? isTh
+                    ? 'เดินเฉลย'
+                    : 'Play Solution'
+                  : isTh
+                    ? 'ดูเฉลย'
+                    : 'Solution'}
               </button>
               <button className="tv-btn tv-btn-sm" onClick={() => loadPuzzle(puzzle)}>
                 <RotateCcw size={15} />

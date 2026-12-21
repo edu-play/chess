@@ -574,8 +574,13 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
         to: res.bestMove.to,
         san: res.bestMove.san,
         color: '#26C2C9',
+        showArrow: false,
       });
     }
+  };
+
+  const handleRevealHintArrow = () => {
+    setHintArrow((prev) => (prev ? { ...prev, showArrow: true } : prev));
   };
 
   const handleResign = () => {
@@ -624,11 +629,13 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
 
   const arrows = useMemo(() => {
     const list = [];
-    if (hintArrow) {
+    if (hintArrow?.showArrow) {
       list.push({ from: hintArrow.from, to: hintArrow.to, color: hintArrow.color || '#26C2C9' });
     }
     return list;
   }, [hintArrow]);
+
+  const hintHighlightSquare = hintArrow && !hintArrow.showArrow ? hintArrow.from : null;
 
   const topIsWhite = orientation === 'b';
   const topSide = topIsWhite ? 'w' : 'b';
@@ -729,6 +736,7 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
                 disabled={!gameStarted || !!gameOver}
                 showCoordinates={showCoordinates}
                 boardTheme={boardTheme}
+                highlightSquare={hintHighlightSquare}
               />
             </div>
           </div>
@@ -768,6 +776,7 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
                         from: coachToast.arrow.from,
                         to: coachToast.arrow.to,
                         color: '#52B788',
+                        showArrow: true,
                       })
                     }
                   >
@@ -801,13 +810,29 @@ export default function PlayView({ state, lang = 'th', onNavigate }) {
 
             <button
               type="button"
-              className="cv-btn cv-btn--sm"
-              onClick={handleHint}
+              className={`cv-btn cv-btn--sm${hintArrow && !hintArrow.showArrow ? ' cv-btn--primary' : ''}`}
+              onClick={hintArrow && !hintArrow.showArrow ? handleRevealHintArrow : handleHint}
               disabled={!gameStarted || !!gameOver || botThinking}
-              title={lang === 'th' ? 'คำใบ้' : 'Hint'}
+              title={
+                hintArrow && !hintArrow.showArrow
+                  ? lang === 'th'
+                    ? 'เฉลยลูกศร'
+                    : 'Show Arrow'
+                  : lang === 'th'
+                    ? 'คำใบ้'
+                    : 'Hint'
+              }
             >
               <Lightbulb size={15} />
-              <span>{lang === 'th' ? 'คำใบ้' : 'Hint'}</span>
+              <span>
+                {hintArrow && !hintArrow.showArrow
+                  ? lang === 'th'
+                    ? 'เฉลย'
+                    : 'Reveal'
+                  : lang === 'th'
+                    ? 'คำใบ้'
+                    : 'Hint'}
+              </span>
             </button>
 
             <button
